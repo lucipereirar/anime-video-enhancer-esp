@@ -4,8 +4,9 @@
 // translateBatch traduce varias frases juntas para mantener coherencia entre ellas
 // (pronombres, tono, frases que continúan en la siguiente línea).
 //
-// meta (opcional): { title, next, sourceLang }
+// meta (opcional): { title, url, next, sourceLang }
 //   title      = título de la pestaña, para que el LLM reconozca el anime y el episodio
+//   url        = URL de la pestaña (también sirve para detectar el anime del glosario)
 //   next       = líneas que vienen después (contexto, no se traducen)
 //   sourceLang = idioma de origen si se conoce ('en', 'ja'...)
 // El glosario del anime se elige según el título (ver glossary.js).
@@ -23,7 +24,8 @@ function remember(src, dst) {
 export async function translateBatch(lines, context, settings, meta = {}) {
   const clean = lines.map((l) => (l || '').trim());
   const useLLM = settings.translator === 'groq' && settings.groqKey;
-  const glossary = useLLM ? termsFor(meta.title, settings, [...clean, ...(context || [])]) : { terms: [] };
+  const glossary = useLLM ? termsFor(meta.title, settings, [...clean, ...(context || [])], meta.url) : { terms: [], matched: [] };
+  lastInfo = { glossaries: glossary.matched.map((g) => g.name), terms: glossary.terms.length, warning: '' };
   const terms = formatTerms(glossary.terms);
   // La misma línea puede traducirse distinto según el anime y su glosario
   const tag = useLLM ? cacheTag(settings.chatModel, meta.title || '', terms.join('\n')) : 'g';
@@ -36,9 +38,11 @@ export async function translateBatch(lines, context, settings, meta = {}) {
   let out;
   if (useLLM) {
     try {
-      out = await groqBatch(todo, context, settings, { ...meta, terms });
+      out = await groqWithRetry(todo, context, settings, { ...meta, terms });
     } catch (err) {
+      // Último recurso: Google. No conoce el glosario ni el contexto, así que se avisa.
       console.warn('[Subtítulos ES] Groq falló, uso Google', err);
+      lastInfo.warning = `Groq falló (${String(err.message || err).slice(0, 120)}); este tramo se tradujo con Google, sin glosario.`;
       out = await googleBatch(todo);
     }
   } else {
@@ -55,6 +59,27 @@ export async function translateBatch(lines, context, settings, meta = {}) {
     remember(key(clean[idx]), result[idx]);
   });
   return result;
+}
+
+// Información de la última traducción (glosarios aplicados y avisos), para mostrarla al usuario
+let lastInfo = { glossaries: [], terms: 0, warning: '' };
+export function lastTranslationInfo() {
+  return lastInfo;
+}
+
+// Si el LLM devuelve una cantidad distinta de líneas o JSON inválido, reintenta
+// partiendo el lote en dos (hasta llegar a líneas sueltas) antes de rendirse.
+async function groqWithRetry(lines, context, settings, meta) {
+  try {
+    return await groqBatch(lines, context, settings, meta);
+  } catch (err) {
+    const recoverable = /cantidad distinta|JSON|Unexpected|token/i.test(String(err.message || err));
+    if (!recoverable || lines.length === 1) throw err;
+    const mid = Math.ceil(lines.length / 2);
+    const a = await groqWithRetry(lines.slice(0, mid), context, settings, { ...meta, next: lines.slice(mid, mid + 3) });
+    const b = await groqWithRetry(lines.slice(mid), [...(context || []), ...lines.slice(0, mid)].slice(-5), settings, meta);
+    return [...a, ...b];
+  }
 }
 
 // ---------- Google (gratuito, no oficial) ----------
@@ -114,6 +139,7 @@ En anime, las líneas casi siempre son subtítulos en inglés que ya son una tra
 - Conserva los honoríficos (-san, -kun, -chan, -sama, -senpai, -sensei) y el orden japonés de los nombres si aparecen así.
 - Si el inglés es ambiguo, elige el sentido correcto según el contexto y lo que sabes de la obra.
 - Si una frase sigue en la línea siguiente, tradúcela para que el corte suene natural en las dos.
+- Si una línea tiene un intercambio entre personajes marcado con guiones ("- Hi, Zoro. - Hi, Luffy."), conserva un guion al inicio de cada intervención, en el mismo orden: "-Hola, Zoro. -Hola, Luffy.".
 Si "idioma_origen" es japonés u otro idioma, traduce directamente desde ese idioma con los mismos criterios.
 
 Estilo: español hablado, natural y conciso, como un subtítulo profesional. Sin notas del traductor ni explicaciones.

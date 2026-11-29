@@ -37,17 +37,33 @@ async function showGlossary() {
     return a;
   };
   el.replaceChildren();
+  const br = () => el.append(document.createElement('br'));
   if (info.matched.length) {
     const g = info.matched[0];
     const b = document.createElement('b');
     b.textContent = info.matched.map((m) => m.name).join(', ');
     el.append('📖 Glosario: ', b, ` (${info.matched.reduce((n, m) => n + m.count, 0)} términos) · `, link('Editar', g.name));
-  } else if (info.suggested) {
-    el.append('📖 Sin glosario para este anime · ', link(`Crear para "${info.suggested}"`, info.suggested));
   } else {
-    return;
+    el.append('📖 Ningún glosario coincide con esta pestaña · ', link(info.suggested ? `Crear para "${info.suggested}"` : 'Crear uno', info.suggested || ''));
   }
-  if (!info.llm) el.append(document.createElement('br'), 'Actívalo eligiendo el motor LLM en Groq en Opciones.');
+  // Lo que la extensión lee para reconocer el anime (útil si no coincide)
+  if (info.title) {
+    br();
+    const small = document.createElement('span');
+    small.className = 'gl-title';
+    small.textContent = `Título detectado: ${info.title}`;
+    el.append(small);
+  }
+  if (!info.llm) {
+    br();
+    el.append('Actívalo eligiendo el motor LLM en Groq en Opciones.');
+  } else if (info.last?.warning && Date.now() - info.last.at < 10 * 60 * 1000) {
+    br();
+    const w = document.createElement('span');
+    w.className = 'gl-warn';
+    w.textContent = '⚠️ ' + info.last.warning;
+    el.append(w);
+  }
   el.hidden = false;
 }
 

@@ -158,12 +158,26 @@ nakama                      # sin "=": se deja tal cual
 Luffy = Luffy  # protagonista, habla muy informal
 ```
 
-- Un glosario se aplica cuando su nombre (o sus palabras clave) aparece en el título de la pestaña. El popup muestra cuál está activo o te ofrece crear uno para el anime que estás viendo.
+- Un glosario se aplica cuando **todas las palabras** de su nombre (o de alguna de sus palabras clave) aparecen en el **título de la pestaña o en la URL**, aunque no vayan seguidas. Las palabras genéricas ("sub", "español", "episodio", números…) se ignoran. Por ejemplo, "One Piece" coincide con `animeflv.net/ver/one-piece-tv-1100`.
+- El popup muestra el **título detectado**, qué glosario está activo (o te ofrece crear uno) y un aviso si el último tramo se tradujo sin glosario.
+- Si cambias el glosario o el motor mientras ves el anime, lo que viene se vuelve a traducir solo.
+- Si Groq devuelve una respuesta mal formada, se reintenta en lotes más chicos. Solo si Groq falla de verdad (por ejemplo, por el límite de uso) se usa Google para ese tramo, y se avisa en pantalla.
 - También hay un glosario **para todos los videos**.
 - Con más de 40 términos, solo se envían los que aparecen en el lote, para ahorrar tokens.
 - La caché de traducciones depende del anime y de su glosario: si editas el glosario, las líneas nuevas se traducen con los cambios.
 
 Código: `subtitles/glossary.js` (parser, detección y sugerencia de nombre) y `subtitles/translate.js` (prompt y envío al LLM).
+
+### Diálogos
+
+Cuando un subtítulo trae un intercambio entre personajes marcado con guiones, cada intervención va en su propia línea:
+
+```
+-Hola, Zoro.
+-Hola, Luffy.
+```
+
+Se reconoce el guion al inicio, o en medio tras un espacio ("Zoro -Hola", "Zoro. - Hola"). Los guiones dentro de palabras ("Gomu-Gomu") no se tocan. Al LLM también se le pide conservar los guiones de cada intervención.
 
 ### Limitaciones
 

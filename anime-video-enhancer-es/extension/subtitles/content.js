@@ -7,11 +7,18 @@
 
   const C = globalThis.SubsCues;
   const isTop = window === window.top;
+  let retranslateTimer = 0;
+  let lastWarningAt = 0;
   const view = { fontSize: 28, bottomOffset: 10, showOriginal: false, subtitleStyle: 'movie' };
   chrome.storage.local.get(view).then((v) => Object.assign(view, v));
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== 'local') return;
     for (const k of Object.keys(view)) if (changes[k]) view[k] = changes[k].newValue;
+    // Cambió el glosario o el motor: volver a traducir lo que aún no se ha visto
+    if (['glossaries', 'globalGlossary', 'translator', 'chatModel', 'groqKey'].some((k) => changes[k])) {
+      clearTimeout(retranslateTimer);
+      retranslateTimer = setTimeout(() => player?.retranslateAhead(), 1500);
+    }
     if (box) {
       box.className = `subs-es-${view.subtitleStyle}`;
       positionBox();
@@ -174,12 +181,25 @@
           if (!r?.ok) throw new Error(r?.error || 'Error de traducción');
           r.lines.forEach((line, i) => (this.tr[b + i] = line || lines[i]));
           this.shown = null; // fuerza redibujar si la frase actual acaba de llegar
+          if (r.warning && Date.now() - lastWarningAt > 60000) {
+            lastWarningAt = Date.now();
+            console.warn('[Subtítulos ES]', r.warning);
+            show(`⚠️ ${r.warning}`, '', { ms: 5000 });
+          }
         })
         .catch((e) => {
           this.retryAt = Date.now() + 5000;
           show(`⚠️ ${e.message}`, '', { ms: 4000 });
         })
         .finally(() => (this.busy = false));
+    }
+    // Olvida las traducciones de lo que viene (desde la frase siguiente) para pedirlas de nuevo
+    retranslateAhead() {
+      if (this.tr.every((x, i) => x === this.cues[i].text)) return; // no necesita traducción
+      const t = this.video.currentTime * 1000;
+      const from = Math.max(0, C.nextCueIndex(this.cues, t));
+      for (let i = from; i < this.tr.length; i++) this.tr[i] = null;
+      this.retryAt = 0;
     }
     stop() {
       clearInterval(this.timer);

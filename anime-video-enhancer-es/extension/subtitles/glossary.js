@@ -37,20 +37,43 @@ export function parseTerms(text) {
   return out;
 }
 
-// Glosarios cuyo nombre o palabras clave aparecen en el título de la pestaña.
-export function matchGlossaries(title, glossaries) {
-  const t = ` ${normalize(title)} `;
-  if (!t.trim()) return [];
+// Palabras que no sirven para reconocer un anime (aparecen en casi todos los títulos)
+const STOP = new Set(['ver', 'online', 'gratis', 'hd', 'full', 'sub', 'subtitulado', 'espanol', 'latino', 'castellano',
+  'anime', 'episodio', 'capitulo', 'cap', 'ep', 'temporada', 'season', 'episode', 'watch', 'english', 'dub', 'dubbed', 'free', 'tv']);
+
+function keyTokens(key) {
+  const words = normalize(key).split(' ').filter(Boolean);
+  const useful = words.filter((w) => !STOP.has(w) && !/^\d+$/.test(w));
+  return useful.length ? useful : words;
+}
+
+// Texto donde se busca el anime: título de la pestaña + ruta de la URL
+// (muchos sitios ponen el nombre en la URL: /ver/one-piece-1100).
+function haystack(title, url) {
+  let path = '';
+  try { path = decodeURIComponent(new URL(url).pathname); } catch { /* sin URL */ }
+  return new Set(normalize(`${title || ''} ${path}`).split(' ').filter(Boolean));
+}
+
+// Glosarios cuyo nombre (o alguna de sus palabras clave) aparece en el título o la URL.
+// Basta con que estén todas sus palabras, aunque no vayan seguidas
+// ("One Piece Español" coincide con "One Piece Episodio 1100 Sub Español").
+export function matchGlossaries(title, glossaries, url = '') {
+  const hay = haystack(title, url);
+  if (!hay.size) return [];
   return (glossaries || []).filter((g) => {
-    const keys = (g.match || g.name || '').split(',').map(normalize).filter(Boolean);
-    return keys.some((k) => t.includes(` ${k} `));
+    const keys = [g.name, ...(g.match || '').split(',')].map((k) => (k || '').trim()).filter(Boolean);
+    return keys.some((k) => {
+      const toks = keyTokens(k);
+      return toks.length > 0 && toks.every((w) => hay.has(w));
+    });
   });
 }
 
 // Términos que aplican a este lote. Con glosarios grandes, solo se envían los que
 // aparecen en el texto (ahorra tokens); con pocos, se envían todos.
-export function termsFor(title, settings, texts) {
-  const matched = matchGlossaries(title, settings.glossaries);
+export function termsFor(title, settings, texts, url = '') {
+  const matched = matchGlossaries(title, settings.glossaries, url);
   const all = [...parseTerms(settings.globalGlossary), ...matched.flatMap((g) => parseTerms(g.terms))];
   const seen = new Set();
   const unique = all.filter((x) => {

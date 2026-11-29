@@ -233,8 +233,28 @@
     return out;
   }
 
+  // ---- diálogos: "-Hola, Zoro -Hola, Luffy" → una intervención por línea ----
+  // Un guion cuenta como cambio de personaje si va al inicio, o en medio precedido
+  // de un espacio y seguido de texto ("Zoro. - Hola", "Zoro -Hola"). Los guiones dentro
+  // de palabras ("Gomu-Gomu") o entre espacios tras una palabra sin puntuación
+  // ("eso - creo") no se tocan, salvo que la línea empiece con guion.
+  const DASH = '[-‐‑–—―]';
+  function splitDialogue(text) {
+    const t = text.replace(/\s*\n\s*/g, ' ').trim();
+    const startsWithDash = new RegExp(`^${DASH}`).test(t);
+    // Cortes: guion pegado al texto tras espacio (" -Hola"), o guion tras fin de frase (". - Hola")
+    const midRe = startsWithDash
+      ? new RegExp(`\\s+${DASH}\\s*(?=\\S)`, 'g')
+      : new RegExp(`(?<=[.!?…"”»)]\\s*)\\s${DASH}\\s*(?=\\S)|\\s${DASH}(?=[^\\s-])`, 'g');
+    const parts = t.split(midRe).map((p) => p.replace(new RegExp(`^${DASH}\\s*`), '').trim()).filter(Boolean);
+    if (parts.length < 2) return null;
+    return parts.map((p) => `-${p}`);
+  }
+
   // ---- formato de 2 líneas equilibradas (estilo subtítulo profesional) ----
   function formatLines(text, max = 42) {
+    const dialogue = splitDialogue(text);
+    if (dialogue) return dialogue.join('\n');
     text = text.replace(/\s*\n\s*/g, ' ').trim();
     if (text.length <= max) return text;
     let best = -1;
@@ -327,6 +347,7 @@
     buildSentences,
     formatLines,
     splitForDisplay,
+    splitDialogue,
     findCue,
     nextCueIndex
   };

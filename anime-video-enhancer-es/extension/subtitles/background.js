@@ -1,6 +1,6 @@
 // Service worker: orquesta el modo híbrido, la captura de audio y la traducción.
 import { getSettings } from './settings.js';
-import { translateBatch } from './translate.js';
+import { translateBatch, lastTranslationInfo } from './translate.js';
 import { matchGlossaries, parseTerms, guessAnimeName } from './glossary.js';
 
 const OFFSCREEN_URL = 'subtitles/offscreen.html';
@@ -37,11 +37,16 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       getSettings()
         .then((s) => translateBatch(msg.lines, msg.context, s, {
           title: sender.tab?.title || '',
+          url: sender.tab?.url || '',
           next: msg.next || [],
           sourceLang: msg.lang || ''
         }))
         .then(
-          (lines) => sendResponse({ ok: true, lines }),
+          (lines) => {
+            const info = lastTranslationInfo();
+            if (sender.tab) chrome.storage.session.set({ ['subsInfo_' + sender.tab.id]: { ...info, at: Date.now() } });
+            sendResponse({ ok: true, lines, warning: info.warning });
+          },
           (e) => sendResponse({ ok: false, error: e.message })
         );
       return true;
@@ -50,8 +55,16 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       // Qué glosario aplica al anime de la pestaña indicada (para mostrarlo en el popup)
       Promise.all([chrome.tabs.get(msg.tabId).catch(() => null), getSettings()]).then(([tab, s]) => {
         const title = tab?.title || '';
-        const matched = matchGlossaries(title, s.glossaries).map((g) => ({ name: g.name, count: parseTerms(g.terms).length }));
-        sendResponse({ title, suggested: guessAnimeName(title), matched, llm: s.translator === 'groq' && !!s.groqKey });
+        const matched = matchGlossaries(title, s.glossaries, tab?.url).map((g) => ({ name: g.name, count: parseTerms(g.terms).length }));
+        chrome.storage.session.get('subsInfo_' + msg.tabId).then((d) => {
+          sendResponse({
+            title,
+            suggested: guessAnimeName(title),
+            matched,
+            llm: s.translator === 'groq' && !!s.groqKey,
+            last: d['subsInfo_' + msg.tabId] || null // glosario/avisos de la última traducción real
+          });
+        });
       });
       return true;
 
@@ -189,7 +202,7 @@ async function handleTranscript({ text, language, seq }) {
     const tab = await chrome.tabs.get(state.tabId).catch(() => null);
     const translated = isSpanish(language)
       ? text
-      : (await translateBatch([text], recentSource, s, { title: tab?.title || '', sourceLang: language || s.sourceLang }))[0];
+      : (await translateBatch([text], recentSource, s, { title: tab?.title || '', url: tab?.url || '', sourceLang: language || s.sourceLang }))[0];
     recentSource = [...recentSource, text].slice(-3);
     if (seq < lastShownSeq) return; // llegó tarde, ya mostramos algo más nuevo
     lastShownSeq = seq;
