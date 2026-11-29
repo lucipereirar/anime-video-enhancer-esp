@@ -13,6 +13,14 @@
       #saved { color: var(--ok); font-size: 12px; height: 1em; margin-top: 10px; }
       #preview { margin-top: 14px; padding: 18px; border-radius: 8px; background: linear-gradient(135deg, #2a2340, #0d0c12); text-align: center; }
       #preview span { font-weight: 700; font-family: "Trebuchet MS", "Segoe UI", Arial, sans-serif; text-shadow: .06em 0 0 #000, -.06em 0 0 #000, 0 .06em 0 #000, 0 -.06em 0 #000, 0 .08em .25em rgba(0,0,0,.85); }
+      textarea { width: 100%; min-height: 96px; resize: vertical; font: 13px/1.45 ui-monospace, Consolas, monospace; background: var(--bg, #0d0c12); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; box-sizing: border-box; }
+      .gl-card { border: 1px solid var(--line); border-radius: 10px; padding: 4px 12px 12px; margin-top: 12px; }
+      .gl-head { display: flex; gap: 8px; align-items: flex-end; }
+      .gl-head > div { flex: 1; }
+      .gl-head input { width: 100%; box-sizing: border-box; }
+      .gl-card.flash { outline: 2px solid var(--accent, #fa1e4e); }
+      .note { background: color-mix(in srgb, var(--accent, #fa1e4e) 12%, transparent); border-radius: 8px; padding: 8px 10px; font-size: 12px; margin-top: 12px; }
+      #addGlossary { margin-top: 12px; }
       #preview[data-style="box"] span { background: rgba(8,8,12,.78); padding: .12em .45em; border-radius: 6px; font-weight: 600; text-shadow: none; font-family: "Segoe UI", Arial, sans-serif; }
     </style>
   </head>
@@ -63,6 +71,19 @@
       <label for="chatModel">Modelo LLM (si usas Groq)</label>
       <input type="text" id="chatModel" />
       <div class="muted">Revisa los modelos vigentes en console.groq.com/docs/models.</div>
+    </section>
+
+    <section id="glossary">
+      <h2>Glosarios por anime</h2>
+      <div class="muted">Nombres, ataques y términos que deben traducirse siempre igual. El glosario de un anime se aplica cuando su nombre (o sus palabras clave) aparece en el título de la pestaña.</div>
+      <div class="note" id="glossaryEngineNote">Los glosarios y la traducción adaptada al anime solo funcionan con el motor <b>LLM en Groq</b>.</div>
+
+      <label for="globalGlossary">Para todos los videos</label>
+      <textarea id="globalGlossary" placeholder="nakama&#10;senpai = senpai&#10;Demon Lord = Rey Demonio"></textarea>
+
+      <div id="glossaryList"></div>
+      <button class="secondary" id="addGlossary">+ Agregar anime</button>
+      <div class="muted" style="margin-top:10px">Formato: una entrada por línea, <code>original = traducción</code>. Una línea sin <code>=</code> se deja tal cual. Lo que va después de <code>#</code> es una nota para el traductor, por ejemplo <code>Luffy = Luffy  # protagonista, habla muy informal</code>.</div>
     </section>
 
     <section>

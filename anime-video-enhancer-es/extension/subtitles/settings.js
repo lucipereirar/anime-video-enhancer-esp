@@ -15,7 +15,10 @@ export const DEFAULTS = {
   fontSize: 28,
   bottomOffset: 10,
   showOriginal: false,
-  subtitleStyle: 'movie' // 'movie' = texto con contorno (película/anime), 'box' = caja oscura
+  subtitleStyle: 'movie', // 'movie' = texto con contorno (película/anime), 'box' = caja oscura
+  // Glosarios (solo motor LLM): ver glossary.js
+  globalGlossary: '',
+  glossaries: []
 };
 
 export async function getSettings() {

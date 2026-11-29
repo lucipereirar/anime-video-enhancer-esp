@@ -122,8 +122,9 @@
   // ================= reproductor de frases sincronizado =================
   // Recibe frases {start,end,text} en ms y las muestra según video.currentTime.
   class CuePlayer {
-    constructor(video, cues, needsTranslation) {
+    constructor(video, cues, needsTranslation, lang = '') {
       this.video = video;
+      this.lang = lang;
       this.cues = cues;
       this.tr = needsTranslation ? new Array(cues.length).fill(null) : cues.map((c) => c.text);
       this.busy = false;
@@ -165,9 +166,10 @@
       if (b < 0) return;
       this.busy = true;
       const lines = this.cues.slice(b, b + BATCH).map((c) => c.text);
-      const context = this.cues.slice(Math.max(0, b - 3), b).map((c) => c.text);
+      const context = this.cues.slice(Math.max(0, b - 5), b).map((c) => c.text);
+      const next = this.cues.slice(b + BATCH, b + BATCH + 3).map((c) => c.text);
       chrome.runtime
-        .sendMessage({ type: 'content:translateBatch', lines, context })
+        .sendMessage({ type: 'content:translateBatch', lines, context, next, lang: this.lang })
         .then((r) => {
           if (!r?.ok) throw new Error(r?.error || 'Error de traducción');
           r.lines.forEach((line, i) => (this.tr[b + i] = line || lines[i]));
@@ -190,7 +192,7 @@
     player?.stop();
     const cues = C.buildSentences(words, { authored });
     if (!cues.length) return false;
-    player = new CuePlayer(video, cues, !/^es/.test(lang || ''));
+    player = new CuePlayer(video, cues, !/^es/.test(lang || ''), lang || '');
     return true;
   }
 

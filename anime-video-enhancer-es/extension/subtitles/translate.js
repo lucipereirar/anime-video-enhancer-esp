@@ -3,6 +3,14 @@
 //
 // translateBatch traduce varias frases juntas para mantener coherencia entre ellas
 // (pronombres, tono, frases que continúan en la siguiente línea).
+//
+// meta (opcional): { title, next, sourceLang }
+//   title      = título de la pestaña, para que el LLM reconozca el anime y el episodio
+//   next       = líneas que vienen después (contexto, no se traducen)
+//   sourceLang = idioma de origen si se conoce ('en', 'ja'...)
+// El glosario del anime se elige según el título (ver glossary.js).
+
+import { termsFor, formatTerms, cacheTag } from './glossary.js';
 
 const cache = new Map();
 const CACHE_MAX = 3000;
@@ -12,17 +20,23 @@ function remember(src, dst) {
   if (cache.size > CACHE_MAX) cache.delete(cache.keys().next().value);
 }
 
-export async function translateBatch(lines, context, settings) {
+export async function translateBatch(lines, context, settings, meta = {}) {
   const clean = lines.map((l) => (l || '').trim());
-  const result = clean.map((l) => (l ? cache.get(l) ?? null : ''));
+  const useLLM = settings.translator === 'groq' && settings.groqKey;
+  const glossary = useLLM ? termsFor(meta.title, settings, [...clean, ...(context || [])]) : { terms: [] };
+  const terms = formatTerms(glossary.terms);
+  // La misma línea puede traducirse distinto según el anime y su glosario
+  const tag = useLLM ? cacheTag(settings.chatModel, meta.title || '', terms.join('\n')) : 'g';
+  const key = (l) => `${tag}\u0001${l}`;
+  const result = clean.map((l) => (l ? cache.get(key(l)) ?? null : ''));
   const missing = clean.map((l, i) => (result[i] === null ? i : -1)).filter((i) => i >= 0);
   if (!missing.length) return result;
 
   const todo = missing.map((i) => clean[i]);
   let out;
-  if (settings.translator === 'groq' && settings.groqKey) {
+  if (useLLM) {
     try {
-      out = await groqBatch(todo, context, settings);
+      out = await groqBatch(todo, context, settings, { ...meta, terms });
     } catch (err) {
       console.warn('[Subtítulos ES] Groq falló, uso Google', err);
       out = await googleBatch(todo);
@@ -32,13 +46,13 @@ export async function translateBatch(lines, context, settings) {
       out = await googleBatch(todo);
     } catch (err) {
       if (!settings.groqKey) throw err;
-      out = await groqBatch(todo, context, settings);
+      out = await groqBatch(todo, context, settings, { ...meta, terms });
     }
   }
 
   missing.forEach((idx, k) => {
     result[idx] = out[k] || clean[idx];
-    remember(clean[idx], result[idx]);
+    remember(key(clean[idx]), result[idx]);
   });
   return result;
 }
@@ -84,21 +98,43 @@ async function googleBatch(lines) {
 }
 
 // ---------- LLM en Groq ----------
-const SYSTEM_PROMPT =
-  'Eres un traductor profesional de subtítulos de películas, series y anime al español latinoamericano neutro. ' +
-  'Recibirás un JSON con "contexto" (líneas anteriores, solo de referencia, NO las traduzcas) y "lineas" (las que debes traducir). ' +
-  'Traduce cada línea con sentido completo y coherente con las demás: mantén el mismo tono, quién habla y los tiempos verbales. ' +
-  'Usa español natural y hablado, conciso como un subtítulo profesional. Conserva nombres propios, ataques y honoríficos (-san, -kun, -senpai). ' +
-  'No unas ni dividas líneas. Responde SOLO con JSON: {"t": ["...", "..."]}, con exactamente la misma cantidad de elementos y en el mismo orden.';
+const SYSTEM_PROMPT = `Eres un traductor profesional de subtítulos de anime, series y películas al español latinoamericano neutro.
 
-async function groqBatch(lines, context, settings) {
+Recibirás un JSON con:
+- "obra": título de la pestaña del navegador. Puede incluir el nombre del sitio, el episodio o texto de relleno. Úsalo para reconocer la serie, sus personajes y su tono.
+- "idioma_origen": idioma de las líneas, si se conoce.
+- "glosario": traducciones obligatorias de nombres y términos ("original → traducción"). Respétalas siempre, aunque creas que hay otra mejor. "(sin traducir)" significa dejar el término tal cual.
+- "contexto_anterior" y "contexto_siguiente": líneas de alrededor, solo como referencia. NO las traduzcas.
+- "lineas": las líneas que debes traducir.
+
+En anime, las líneas casi siempre son subtítulos en inglés que ya son una traducción del japonés (oficial o fansub). Traduce lo que el personaje quiso decir en el original, no las palabras del inglés:
+- No calques modismos, juegos de palabras ni estructuras del inglés: busca el equivalente natural en español.
+- Si reconoces la serie, usa los nombres de personajes, técnicas, lugares y términos como los conoce el fandom hispanohablante, salvo que el glosario diga otra cosa.
+- Adapta el registro a quién habla: el habla formal o respetuosa (keigo) va con usted o un tono cortés; el habla ruda o casual va con tuteo y expresiones coloquiales neutras. Mantén las muletillas y la personalidad de cada personaje.
+- Conserva los honoríficos (-san, -kun, -chan, -sama, -senpai, -sensei) y el orden japonés de los nombres si aparecen así.
+- Si el inglés es ambiguo, elige el sentido correcto según el contexto y lo que sabes de la obra.
+- Si una frase sigue en la línea siguiente, tradúcela para que el corte suene natural en las dos.
+Si "idioma_origen" es japonés u otro idioma, traduce directamente desde ese idioma con los mismos criterios.
+
+Estilo: español hablado, natural y conciso, como un subtítulo profesional. Sin notas del traductor ni explicaciones.
+No unas ni dividas líneas. Responde SOLO con JSON: {"t": ["...", "..."]}, con exactamente la misma cantidad de elementos y en el mismo orden que "lineas".`;
+
+async function groqBatch(lines, context, settings, meta = {}) {
+  const payload = {};
+  if (meta.title) payload.obra = meta.title;
+  if (meta.sourceLang) payload.idioma_origen = meta.sourceLang;
+  if (meta.terms?.length) payload.glosario = meta.terms;
+  payload.contexto_anterior = context || [];
+  payload.lineas = lines;
+  if (meta.next?.length) payload.contexto_siguiente = meta.next;
+
   const body = {
     model: settings.chatModel,
     temperature: 0.2,
     response_format: { type: 'json_object' },
     messages: [
       { role: 'system', content: SYSTEM_PROMPT },
-      { role: 'user', content: JSON.stringify({ contexto: context || [], lineas: lines }) }
+      { role: 'user', content: JSON.stringify(payload) }
     ]
   };
   if (settings.chatModel.startsWith('openai/gpt-oss')) body.reasoning_effort = 'low';

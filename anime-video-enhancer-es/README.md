@@ -137,8 +137,33 @@ background.js → traduce ───────────────┘ conte
 | `subtitles/cues.js` | Arma frases completas con tiempos y da formato de 2 líneas |
 | `subtitles/offscreen.js` + `capture-worklet.js` | Captura del audio y segmentación |
 | `subtitles/audio-utils.js` | Segmentador por silencio, remuestreo, WAV y filtro de alucinaciones |
-| `subtitles/translate.js` | Google gratuito o un LLM en Groq, con caché |
+| `subtitles/translate.js` | Google gratuito o un LLM en Groq, con prompt para anime y caché |
+| `subtitles/glossary.js` | Glosarios por anime: formato, detección por título de la pestaña |
 | `popup.*` / `options.*` | Interfaz |
+
+### Traducción adaptada al anime y glosarios (motor LLM en Groq)
+
+En anime, los subtítulos del sitio suelen estar en inglés y ya son una traducción del japonés, así que traducirlos literal suma errores. Con el motor **LLM en Groq**, cada lote se envía con:
+
+- **La obra:** el título de la pestaña, para que el modelo reconozca el anime, sus personajes y los términos que usa el fandom hispanohablante.
+- **Instrucciones específicas:** traducir la intención del original japonés y no las palabras del inglés, adaptar el registro (formal o casual) a quien habla, conservar honoríficos y no calcar modismos.
+- **Más contexto:** 5 líneas anteriores y 3 siguientes.
+- **El glosario del anime**, si existe.
+
+**Glosarios:** en *Opciones → Glosarios por anime* defines, por serie, cómo se traducen los nombres, ataques y términos. Una entrada por línea:
+
+```
+Straw Hat Pirates = Piratas del Sombrero de Paja
+nakama                      # sin "=": se deja tal cual
+Luffy = Luffy  # protagonista, habla muy informal
+```
+
+- Un glosario se aplica cuando su nombre (o sus palabras clave) aparece en el título de la pestaña. El popup muestra cuál está activo o te ofrece crear uno para el anime que estás viendo.
+- También hay un glosario **para todos los videos**.
+- Con más de 40 términos, solo se envían los que aparecen en el lote, para ahorrar tokens.
+- La caché de traducciones depende del anime y de su glosario: si editas el glosario, las líneas nuevas se traducen con los cambios.
+
+Código: `subtitles/glossary.js` (parser, detección y sugerencia de nombre) y `subtitles/translate.js` (prompt y envío al LLM).
 
 ### Limitaciones
 

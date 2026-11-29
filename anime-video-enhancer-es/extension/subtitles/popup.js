@@ -17,6 +17,38 @@ async function init() {
   }
   state = await chrome.runtime.sendMessage({ type: 'popup:status' });
   render();
+  showGlossary();
+}
+
+// Muestra qué glosario aplica al anime de esta pestaña, o permite crear uno
+async function showGlossary() {
+  if (!tab?.id) return;
+  const info = await chrome.runtime.sendMessage({ type: 'popup:glossaryInfo', tabId: tab.id }).catch(() => null);
+  if (!info) return;
+  const el = $('glossary');
+  const link = (text, name) => {
+    const a = document.createElement('a');
+    a.href = '#';
+    a.textContent = text;
+    a.onclick = (e) => {
+      e.preventDefault();
+      chrome.tabs.create({ url: chrome.runtime.getURL('subtitles/options.html') + '#glosario=' + encodeURIComponent(name) });
+    };
+    return a;
+  };
+  el.replaceChildren();
+  if (info.matched.length) {
+    const g = info.matched[0];
+    const b = document.createElement('b');
+    b.textContent = info.matched.map((m) => m.name).join(', ');
+    el.append('📖 Glosario: ', b, ` (${info.matched.reduce((n, m) => n + m.count, 0)} términos) · `, link('Editar', g.name));
+  } else if (info.suggested) {
+    el.append('📖 Sin glosario para este anime · ', link(`Crear para "${info.suggested}"`, info.suggested));
+  } else {
+    return;
+  }
+  if (!info.llm) el.append(document.createElement('br'), 'Actívalo eligiendo el motor LLM en Groq en Opciones.');
+  el.hidden = false;
 }
 
 function render() {

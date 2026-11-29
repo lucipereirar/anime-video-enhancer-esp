@@ -1,6 +1,7 @@
 // Service worker: orquesta el modo híbrido, la captura de audio y la traducción.
 import { getSettings } from './settings.js';
 import { translateBatch } from './translate.js';
+import { matchGlossaries, parseTerms, guessAnimeName } from './glossary.js';
 
 const OFFSCREEN_URL = 'subtitles/offscreen.html';
 const pendingNative = new Map(); // tabId -> resolve(bool)
@@ -34,11 +35,24 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
 
     case 'content:translateBatch':
       getSettings()
-        .then((s) => translateBatch(msg.lines, msg.context, s))
+        .then((s) => translateBatch(msg.lines, msg.context, s, {
+          title: sender.tab?.title || '',
+          next: msg.next || [],
+          sourceLang: msg.lang || ''
+        }))
         .then(
           (lines) => sendResponse({ ok: true, lines }),
           (e) => sendResponse({ ok: false, error: e.message })
         );
+      return true;
+
+    case 'popup:glossaryInfo':
+      // Qué glosario aplica al anime de la pestaña indicada (para mostrarlo en el popup)
+      Promise.all([chrome.tabs.get(msg.tabId).catch(() => null), getSettings()]).then(([tab, s]) => {
+        const title = tab?.title || '';
+        const matched = matchGlossaries(title, s.glossaries).map((g) => ({ name: g.name, count: parseTerms(g.terms).length }));
+        sendResponse({ title, suggested: guessAnimeName(title), matched, llm: s.translator === 'groq' && !!s.groqKey });
+      });
       return true;
 
     case 'content:fetchText':
@@ -172,9 +186,10 @@ async function handleTranscript({ text, language, seq }) {
   if (!state || state.method !== 'audio') return;
   try {
     const s = await getSettings();
+    const tab = await chrome.tabs.get(state.tabId).catch(() => null);
     const translated = isSpanish(language)
       ? text
-      : (await translateBatch([text], recentSource, s))[0];
+      : (await translateBatch([text], recentSource, s, { title: tab?.title || '', sourceLang: language || s.sourceLang }))[0];
     recentSource = [...recentSource, text].slice(-3);
     if (seq < lastShownSeq) return; // llegó tarde, ya mostramos algo más nuevo
     lastShownSeq = seq;
