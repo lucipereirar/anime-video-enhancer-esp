@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="ui.css" />
+    <style>
+      body { width: 290px; padding: 16px; }
+      #toggle { width: 100%; margin-top: 14px; }
+      .status { margin-top: 12px; gap: 8px; }
+      footer { margin-top: 12px; display: flex; justify-content: space-between; }
+    </style>
+  </head>
+  <body>
+    <h1>Subtítulos <span>ES</span></h1>
+
+    <label for="mode">Fuente de los subtítulos</label>
+    <select id="mode">
+      <option value="auto">Automático (del video si hay, si no audio)</option>
+      <option value="native">Solo subtítulos del video</option>
+      <option value="audio">Solo transcribir audio</option>
+    </select>
+
+    <button id="toggle">Activar en esta pestaña</button>
+
+    <div class="row status">
+      <div id="dot" class="dot"></div>
+      <div id="status" class="muted">Inactivo</div>
+    </div>
+    <div id="error" class="error"></div>
+
+    <footer>
+      <a href="#" id="options">Opciones</a>
+      <span class="muted">Atajo: Alt+Shift+S</span>
+    </footer>
+
+    <script type="module" src="popup.js"></script>
+    <script src="../popup/embed.js"></script>
+</body>
+</html>

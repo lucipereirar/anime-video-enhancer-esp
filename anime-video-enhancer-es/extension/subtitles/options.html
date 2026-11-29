@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <title>Subtítulos ES · Opciones</title>
+    <link rel="stylesheet" href="ui.css" />
+    <style>
+      body { max-width: 560px; margin: 32px auto; padding: 0 20px; }
+      section { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px 18px 18px; margin-top: 18px; }
+      h2 { font-size: 14px; margin: 14px 0 0; }
+      .row input[type="password"] { flex: 1; }
+      .check { display: flex; gap: 8px; align-items: center; color: var(--text); font-size: 14px; margin-top: 14px; }
+      #saved { color: var(--ok); font-size: 12px; height: 1em; margin-top: 10px; }
+      #preview { margin-top: 14px; padding: 18px; border-radius: 8px; background: linear-gradient(135deg, #2a2340, #0d0c12); text-align: center; }
+      #preview span { font-weight: 700; font-family: "Trebuchet MS", "Segoe UI", Arial, sans-serif; text-shadow: .06em 0 0 #000, -.06em 0 0 #000, 0 .06em 0 #000, 0 -.06em 0 #000, 0 .08em .25em rgba(0,0,0,.85); }
+      #preview[data-style="box"] span { background: rgba(8,8,12,.78); padding: .12em .45em; border-radius: 6px; font-weight: 600; text-shadow: none; font-family: "Segoe UI", Arial, sans-serif; }
+    </style>
+  </head>
+  <body>
+    <h1>Subtítulos <span>ES</span> · Opciones</h1>
+
+    <section>
+      <h2>Groq (transcripción de audio)</h2>
+      <label for="groqKey">API key — consíguela gratis en <a href="https://console.groq.com/keys" target="_blank">console.groq.com/keys</a></label>
+      <div class="row">
+        <input type="password" id="groqKey" placeholder="gsk_..." autocomplete="off" />
+        <button class="secondary" id="test">Probar</button>
+      </div>
+      <div id="testResult" class="muted"></div>
+
+      <label for="sourceLang">Idioma del audio</label>
+      <select id="sourceLang">
+        <option value="">Detectar automáticamente</option>
+        <option value="en">Inglés</option>
+        <option value="ja">Japonés</option>
+        <option value="ko">Coreano</option>
+        <option value="zh">Chino</option>
+        <option value="fr">Francés</option>
+        <option value="de">Alemán</option>
+        <option value="it">Italiano</option>
+        <option value="pt">Portugués</option>
+        <option value="ru">Ruso</option>
+      </select>
+
+      <label for="sttModel">Modelo de transcripción</label>
+      <select id="sttModel">
+        <option value="whisper-large-v3-turbo">whisper-large-v3-turbo (rápido)</option>
+        <option value="whisper-large-v3">whisper-large-v3 (más preciso)</option>
+      </select>
+
+      <label for="silenceThreshold">Sensibilidad a la voz: <span id="thrVal"></span></label>
+      <input type="range" id="silenceThreshold" min="0.002" max="0.05" step="0.001" />
+      <div class="muted">Más bajo = detecta voces suaves, pero también ruido. Súbelo si hay mucha música de fondo.</div>
+    </section>
+
+    <section>
+      <h2>Traducción</h2>
+      <label for="translator">Motor</label>
+      <select id="translator">
+        <option value="google">Google Translate gratuito (rápido, no oficial)</option>
+        <option value="groq">LLM en Groq (más coherente entre frases, usa tu key) — recomendado</option>
+      </select>
+      <label for="chatModel">Modelo LLM (si usas Groq)</label>
+      <input type="text" id="chatModel" />
+      <div class="muted">Revisa los modelos vigentes en console.groq.com/docs/models.</div>
+    </section>
+
+    <section>
+      <h2>Apariencia</h2>
+      <label for="subtitleStyle">Estilo</label>
+      <select id="subtitleStyle">
+        <option value="movie">Película / anime (texto con contorno)</option>
+        <option value="box">Caja oscura (como YouTube)</option>
+      </select>
+      <label for="fontSize">Tamaño de letra: <span id="fsVal"></span>px</label>
+      <input type="range" id="fontSize" min="16" max="48" step="1" />
+      <label for="bottomOffset">Distancia desde abajo: <span id="boVal"></span>%</label>
+      <input type="range" id="bottomOffset" min="2" max="40" step="1" />
+      <label class="check"><input type="checkbox" id="showOriginal" /> Mostrar también el texto original</label>
+      <div id="preview"><span>Así se verán tus subtítulos.<br>Frases completas, como en una película.</span></div>
+    </section>
+
+    <div id="saved"></div>
+    <script type="module" src="options.js"></script>
+  </body>
+</html>

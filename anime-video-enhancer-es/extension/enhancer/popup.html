@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+    <h1>Anime Enhancer</h1>
+    <label class="switch" title="Alt+Shift+A">
+      <input type="checkbox" id="enabled">
+      <span class="slider"></span>
+    </label>
+  </header>
+
+  <section class="mode">
+    <div class="seg" id="modeSeg">
+      <button data-mode="cnn">Anime4K (CNN)</button>
+      <button data-mode="clasico">Clásico</button>
+    </div>
+    <div class="cnn-opts">
+      <label>Red <select id="cnnSize">
+        <option value="S">S · rápida</option>
+        <option value="M">M · equilibrada</option>
+        <option value="L">L · máxima calidad</option>
+      </select></label>
+      <label>Restaurar <select id="restore">
+        <option value="off">No</option>
+        <option value="S">S</option>
+        <option value="M">M</option>
+      </select></label>
+    </div>
+  </section>
+
+  <section class="presets">
+    <button data-preset="suave">Suave</button>
+    <button data-preset="equilibrado">Equilibrado</button>
+    <button data-preset="fuerte">Fuerte</button>
+  </section>
+
+  <section class="controls">
+    <label>Nitidez <output for="sharpness"></output>
+      <input type="range" id="sharpness" min="0" max="1" step="0.05"></label>
+    <label>Definición de bordes <output for="edge"></output>
+      <input type="range" id="edge" min="0" max="1" step="0.05"></label>
+    <label>Adelgazar líneas <output for="thin"></output>
+      <input type="range" id="thin" min="0" max="1" step="0.05"></label>
+    <label>Oscurecer líneas <output for="darken"></output>
+      <input type="range" id="darken" min="0" max="1" step="0.05"></label>
+    <label>Escala máxima <output for="maxScale"></output>
+      <input type="range" id="maxScale" min="1" max="4" step="0.5"></label>
+  </section>
+
+  <label class="row" title="Alt+Shift+C">
+    <input type="checkbox" id="compare"> Comparar antes / después
+  </label>
+
+  <section id="status" class="status">Buscando videos…</section>
+  <script src="popup.js"></script>
+  <script src="../popup/embed.js"></script>
+</body>
+</html>

@@ -1,0 +1,69 @@
+#subs-es-overlay {
+  position: fixed !important;
+  z-index: 2147483647 !important;
+  transform: translateX(-50%);
+  display: none;
+  pointer-events: none;
+  text-align: center;
+  width: max-content;
+  box-sizing: border-box;
+}
+
+#subs-es-overlay .subs-es-text,
+#subs-es-overlay .subs-es-orig {
+  display: block;
+  margin: 0 auto;
+  line-height: 1.25;
+  white-space: pre-line;
+  color: #fff;
+}
+
+/* ---- Estilo película / anime: texto blanco con contorno negro, sin caja ---- */
+#subs-es-overlay.subs-es-movie .subs-es-text {
+  font-family: "Trebuchet MS", "Segoe UI", Roboto, Arial, sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-shadow:
+    0.06em 0 0 #000, -0.06em 0 0 #000, 0 0.06em 0 #000, 0 -0.06em 0 #000,
+    0.045em 0.045em 0 #000, -0.045em -0.045em 0 #000, 0.045em -0.045em 0 #000, -0.045em 0.045em 0 #000,
+    0 0.08em 0.25em rgba(0, 0, 0, 0.85);
+}
+#subs-es-overlay.subs-es-movie .subs-es-orig {
+  margin-top: 0.3em;
+  font-family: "Trebuchet MS", "Segoe UI", Arial, sans-serif;
+  font-style: italic;
+  color: #f3e9a0;
+  text-shadow:
+    0.06em 0 0 #000, -0.06em 0 0 #000, 0 0.06em 0 #000, 0 -0.06em 0 #000,
+    0 0.08em 0.2em rgba(0, 0, 0, 0.8);
+}
+
+/* ---- Estilo caja (como YouTube) ---- */
+#subs-es-overlay.subs-es-box .subs-es-text,
+#subs-es-overlay.subs-es-box .subs-es-orig {
+  padding: 0.12em 0.45em;
+  border-radius: 6px;
+  background: rgba(8, 8, 12, 0.78);
+  font-family: "Segoe UI", Roboto, Arial, sans-serif;
+  font-weight: 600;
+  text-shadow: 0 1px 2px #000;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+#subs-es-overlay.subs-es-box .subs-es-orig {
+  margin-top: 0.25em;
+  font-weight: 400;
+  color: #d6d6d6;
+}
+
+/* Oculta los subtítulos originales de YouTube cuando los traducimos */
+html.subs-es-hide-yt .ytp-caption-window-container {
+  opacity: 0 !important;
+}
+
+/* Mientras leemos la transcripción, el panel queda oculto */
+html.subs-es-loading-transcript ytd-engagement-panel-section-list-renderer:has(transcript-segment-view-model, ytd-transcript-segment-renderer, ytd-transcript-renderer, ytd-transcript-search-panel-renderer) {
+  visibility: hidden !important;
+  position: fixed !important;
+  left: -10000px !important;
+}

@@ -1,0 +1,49 @@
+{
+  "manifest_version": 3,
+  "name": "Anime Video Enhancer ES",
+  "version": "1.0.0",
+  "description": "Mejora la imagen de los animes en tiempo real (Anime4K en WebGL2) y añade subtítulos en español a cualquier video.",
+  "permissions": ["tabCapture", "offscreen", "storage", "activeTab", "scripting"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": {
+    "default_popup": "popup/popup.html",
+    "default_title": "Anime Video Enhancer ES",
+    "default_icon": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" }
+  },
+  "options_page": "subtitles/options.html",
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["enhancer/shaders.js", "enhancer/mpv.js", "enhancer/content.js"],
+      "all_frames": true,
+      "match_about_blank": true,
+      "run_at": "document_idle"
+    },
+    {
+      "matches": ["<all_urls>"],
+      "js": ["subtitles/cues.js", "subtitles/content.js"],
+      "css": ["subtitles/content.css"],
+      "all_frames": true,
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    { "resources": ["enhancer/anime4k/*.glsl"], "matches": ["<all_urls>"] }
+  ],
+  "commands": {
+    "toggle-enhance": {
+      "suggested_key": { "default": "Alt+Shift+A" },
+      "description": "Imagen: activar / desactivar la mejora"
+    },
+    "toggle-compare": {
+      "suggested_key": { "default": "Alt+Shift+C" },
+      "description": "Imagen: modo comparación (antes / después)"
+    },
+    "toggle-subtitles": {
+      "suggested_key": { "default": "Alt+Shift+S" },
+      "description": "Subtítulos: activar / desactivar en la pestaña actual"
+    }
+  }
+}

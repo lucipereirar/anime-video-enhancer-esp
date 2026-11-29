@@ -1,0 +1,7 @@
+* { box-sizing: border-box; }
+body { margin: 0; width: 330px; background: #121019; color: #eee; font: 13px/1.4 system-ui, sans-serif; }
+.tabs { display: flex; gap: 4px; padding: 8px 8px 0; background: #0c0a11; }
+.tabs button { flex: 1; padding: 8px 0; border: 0; border-radius: 8px 8px 0 0; background: transparent; color: #9a93ad; cursor: pointer; font: inherit; }
+.tabs button.active { background: #121019; color: #fff; box-shadow: inset 0 2px 0 #fa1e4e; }
+iframe { display: block; width: 330px; height: 420px; border: 0; }
+iframe[hidden] { display: none; }

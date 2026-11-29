@@ -1,0 +1,35 @@
+:root { --bg: #121019; --panel: #1c1826; --accent: #fa1e4e; --text: #eee; --muted: #9a93ad; }
+* { box-sizing: border-box; }
+body { margin: 0; width: 300px; padding: 14px; background: var(--bg); color: var(--text); font: 13px/1.4 system-ui, sans-serif; }
+header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+h1 { font-size: 16px; margin: 0; letter-spacing: .3px; }
+.presets { display: flex; gap: 6px; margin-bottom: 12px; }
+.presets button { flex: 1; padding: 6px 0; border: 1px solid #332c44; border-radius: 6px; background: var(--panel); color: var(--text); cursor: pointer; font: inherit; }
+.presets button.active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 22%, var(--panel)); }
+.controls { display: grid; gap: 8px; background: var(--panel); border-radius: 8px; padding: 10px; }
+.controls label { display: grid; grid-template-columns: 1fr auto; row-gap: 2px; color: var(--muted); }
+.controls output { color: var(--text); font-variant-numeric: tabular-nums; }
+.controls input { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); }
+.row { display: flex; align-items: center; gap: 8px; margin: 12px 0; cursor: pointer; }
+.row input { accent-color: var(--accent); }
+.status { background: var(--panel); border-radius: 8px; padding: 8px 10px; color: var(--muted); font-size: 12px; }
+.status .ok { color: #5fdc8f; } .status .bad { color: #ff8a8a; }
+.status div + div { margin-top: 4px; }
+.switch { position: relative; width: 40px; height: 22px; }
+.switch input { display: none; }
+.slider { position: absolute; inset: 0; background: #3a3348; border-radius: 22px; cursor: pointer; transition: .2s; }
+.slider::before { content: ""; position: absolute; width: 16px; height: 16px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: .2s; }
+.switch input:checked + .slider { background: var(--accent); }
+.switch input:checked + .slider::before { transform: translateX(18px); }
+body.off .presets, body.off .controls { opacity: .45; pointer-events: none; }
+
+.mode { margin-bottom: 12px; }
+.seg { display: flex; background: var(--panel); border-radius: 8px; padding: 3px; gap: 3px; }
+.seg button { flex: 1; padding: 6px 0; border: 0; border-radius: 6px; background: transparent; color: var(--muted); cursor: pointer; font: inherit; }
+.seg button.active { background: var(--accent); color: #fff; }
+.cnn-opts { display: flex; gap: 8px; margin-top: 8px; }
+.cnn-opts label { flex: 1; display: grid; gap: 2px; color: var(--muted); font-size: 12px; }
+.cnn-opts select { background: var(--panel); color: var(--text); border: 1px solid #332c44; border-radius: 6px; padding: 4px; font: inherit; }
+body.clasico .cnn-opts { display: none; }
+body.off .mode { opacity: .45; pointer-events: none; }
+.status .mode-tag { color: var(--text); }
